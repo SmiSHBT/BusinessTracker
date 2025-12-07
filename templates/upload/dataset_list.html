@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Datasets - Business Analytics{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-database"></i> Datasets</h2>
+    {% if user.can_upload %}
+    <a href="{% url 'upload' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Upload New Dataset
+    </a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="get" class="mb-3">
+            <div class="row g-3">
+                <div class="col-md-10">
+                    <input type="text" class="form-control" name="search" placeholder="Search datasets..." value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-secondary w-100">Search</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>File Name</th>
+                        <th>Uploaded By</th>
+                        <th>Upload Date</th>
+                        <th>Rows</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dataset in page_obj %}
+                    <tr>
+                        <td>{{ dataset.name }}</td>
+                        <td><small>{{ dataset.file_name }}</small></td>
+                        <td>{{ dataset.uploaded_by.email }}</td>
+                        <td>{{ dataset.uploaded_at|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <span class="badge bg-success">{{ dataset.valid_rows }}</span>
+                            {% if dataset.invalid_rows > 0 %}
+                            <span class="badge bg-danger">{{ dataset.invalid_rows }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{% if dataset.status == 'completed' %}success{% elif dataset.status == 'failed' %}danger{% else %}warning{% endif %}">
+                                {{ dataset.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'dataset_detail' dataset.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            {% if user.is_administrator %}
+                            <a href="{% url 'dataset_delete' dataset.id %}" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i> Delete
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No datasets found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search %}&search={{ search }}{% endif %}">Previous</a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search %}&search={{ search }}{% endif %}">Next</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

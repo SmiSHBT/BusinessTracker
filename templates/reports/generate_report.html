@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Generate Report - Business Analytics{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="bi bi-file-earmark-plus"></i> Generate Report</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Report Type</label>
+                        <select class="form-select" name="report_type" required>
+                            <option value="pdf">PDF Report</option>
+                            <option value="csv">CSV Export</option>
+                        </select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Date From</label>
+                            <input type="date" class="form-control" name="date_from">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date To</label>
+                            <input type="date" class="form-control" name="date_to">
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" name="category">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Region</label>
+                            <select class="form-select" name="region">
+                                <option value="">All Regions</option>
+                                {% for reg in regions %}
+                                <option value="{{ reg }}">{{ reg }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Channel</label>
+                            <select class="form-select" name="channel">
+                                <option value="">All Channels</option>
+                                {% for ch in channels %}
+                                <option value="{{ ch }}">{{ ch }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-file-earmark-arrow-down"></i> Generate Report
+                    </button>
+                    <a href="{% url 'report_list' %}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

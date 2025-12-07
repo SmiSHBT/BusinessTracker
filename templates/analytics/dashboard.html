@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Business Analytics{% endblock %}
+
+{% block extra_css %}
+<style>
+    .kpi-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .kpi-card.success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+    .kpi-card.info { background: linear-gradient(135deg, #3494E6 0%, #EC6EAD 100%); }
+    .kpi-card.warning { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+    .kpi-value { font-size: 2rem; font-weight: bold; }
+    .kpi-label { font-size: 0.9rem; opacity: 0.9; }
+    .chart-container { position: relative; height: 300px; margin-bottom: 30px; }
+    .filters-panel { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="filters-panel">
+    <h5><i class="bi bi-funnel"></i> Filters</h5>
+    <form id="filterForm" class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label">Date From</label>
+            <input type="date" class="form-control" id="dateFrom" name="date_from">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Date To</label>
+            <input type="date" class="form-control" id="dateTo" name="date_to">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="category" name="category">
+                <option value="">All Categories</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Region</label>
+            <select class="form-select" id="region" name="region">
+                <option value="">All Regions</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Channel</label>
+            <select class="form-select" id="channel" name="channel">
+                <option value="">All Channels</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <button type="button" class="btn btn-primary" onclick="applyFilters()">
+                <i class="bi bi-funnel-fill"></i> Apply Filters
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="clearFilters()">
+                <i class="bi bi-x-circle"></i> Clear
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value" id="kpi-revenue">$0.00</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card success">
+            <div class="kpi-label">Total Orders</div>
+            <div class="kpi-value" id="kpi-orders">0</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card info">
+            <div class="kpi-label">Total Visitors</div>
+            <div class="kpi-value" id="kpi-visitors">0</div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card warning">
+            <div class="kpi-label">Average Order Value</div>
+            <div class="kpi-value" id="kpi-aov">$0.00</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Conversion Rate</div>
+            <div class="kpi-value" id="kpi-conversion">0%</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card success" id="profit-card" style="display: none;">
+            <div class="kpi-label">Profit</div>
+            <div class="kpi-value" id="kpi-profit">$0.00</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-graph-up"></i> Revenue Over Time</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-bar-chart"></i> Orders Over Time</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="ordersChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-people"></i> Visitors Over Time</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="visitorsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-tags"></i> Category Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-globe"></i> Region Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="regionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-broadcast"></i> Marketing Channel</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="channelChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let charts = {};
+
+function loadKPIs() {
+    const params = new URLSearchParams();
+    const dateFrom = document.getElementById('dateFrom').value;
+    const dateTo = document.getElementById('dateTo').value;
+    const category = document.getElementById('category').value;
+    const region = document.getElementById('region').value;
+    const channel = document.getElementById('channel').value;
+    
+    if (dateFrom) params.append('date_from', dateFrom);
+    if (dateTo) params.append('date_to', dateTo);
+    if (category) params.append('category', category);
+    if (region) params.append('region', region);
+    if (channel) params.append('channel', channel);
+    
+    fetch(`{% url 'api_kpis' %}?${params}`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('kpi-revenue').textContent = '$' + data.total_revenue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('kpi-orders').textContent = data.total_orders.toLocaleString();
+            document.getElementById('kpi-visitors').textContent = data.total_visitors.toLocaleString();
+            document.getElementById('kpi-aov').textContent = '$' + data.average_order_value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('kpi-conversion').textContent = data.conversion_rate.toFixed(2) + '%';
+            
+            if (data.profit !== null) {
+                document.getElementById('kpi-profit').textContent = '$' + data.profit.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                document.getElementById('profit-card').style.display = 'block';
+            } else {
+                document.getElementById('profit-card').style.display = 'none';
+            }
+        });
+}
+
+function loadChart(type, canvasId) {
+    const params = new URLSearchParams();
+    const dateFrom = document.getElementById('dateFrom').value;
+    const dateTo = document.getElementById('dateTo').value;
+    const category = document.getElementById('category').value;
+    const region = document.getElementById('region').value;
+    const channel = document.getElementById('channel').value;
+    
+    params.append('type', type);
+    if (dateFrom) params.append('date_from', dateFrom);
+    if (dateTo) params.append('date_to', dateTo);
+    if (category) params.append('category', category);
+    if (region) params.append('region', region);
+    if (channel) params.append('channel', channel);
+    
+    fetch(`{% url 'api_charts' %}?${params}`)
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+            
+            let chartConfig = {
+                type: type === 'category' || type === 'region' || type === 'channel' ? 'bar' : 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: type.charAt(0).toUpperCase() + type.slice(1),
+                        data: data.data,
+                        backgroundColor: type === 'channel' ? [
+                            'rgba(255, 99, 132, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(153, 102, 255, 0.8)',
+                        ] : 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        fill: type !== 'category' && type !== 'region' && type !== 'channel'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: type === 'category' || type === 'region' || type === 'channel' ? {
+                        y: {
+                            beginAtZero: true
+                        }
+                    } : {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            };
+            
+            if (type === 'channel') {
+                chartConfig.type = 'pie';
+                chartConfig.options.plugins.legend.display = true;
+            }
+            
+            charts[canvasId] = new Chart(ctx, chartConfig);
+        });
+}
+
+function applyFilters() {
+    loadKPIs();
+    loadChart('revenue', 'revenueChart');
+    loadChart('orders', 'ordersChart');
+    loadChart('visitors', 'visitorsChart');
+    loadChart('category', 'categoryChart');
+    loadChart('region', 'regionChart');
+    loadChart('channel', 'channelChart');
+}
+
+function clearFilters() {
+    document.getElementById('filterForm').reset();
+    applyFilters();
+}
+
+// Load data on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadKPIs();
+    loadChart('revenue', 'revenueChart');
+    loadChart('orders', 'ordersChart');
+    loadChart('visitors', 'visitorsChart');
+    loadChart('category', 'categoryChart');
+    loadChart('region', 'regionChart');
+    loadChart('channel', 'channelChart');
+});
+</script>
+{% endblock %}
+

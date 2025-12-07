@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - Business Analytics{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="bi bi-gear"></i> System Settings</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.key.id_for_label }}" class="form-label">Setting Key</label>
+                        {{ form.key }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.value.id_for_label }}" class="form-label">Value</label>
+                        {{ form.value }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                        {{ form.description }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Setting</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Current Settings</h5>
+            </div>
+            <div class="card-body">
+                {% if settings_list %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Key</th>
+                            <th>Value</th>
+                            <th>Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for setting in settings_list %}
+                        <tr>
+                            <td><strong>{{ setting.key }}</strong></td>
+                            <td>{{ setting.value }}</td>
+                            <td><small>{{ setting.updated_at|date:"M d, Y" }}</small></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted">No settings configured</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

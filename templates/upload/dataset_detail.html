@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ dataset.name }} - Business Analytics{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-database"></i> {{ dataset.name }}</h2>
+    <div>
+        <a href="{% url 'dataset_records' dataset.id %}" class="btn btn-primary">
+            <i class="bi bi-table"></i> View Records
+        </a>
+        {% if user.is_administrator %}
+        <a href="{% url 'dataset_delete' dataset.id %}" class="btn btn-danger">
+            <i class="bi bi-trash"></i> Delete
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Dataset Information</h5>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <tr>
+                        <th>File Name:</th>
+                        <td>{{ dataset.file_name }}</td>
+                    </tr>
+                    <tr>
+                        <th>File Type:</th>
+                        <td>{{ dataset.file_type|upper }}</td>
+                    </tr>
+                    <tr>
+                        <th>File Size:</th>
+                        <td>{{ dataset.file_size|filesizeformat }}</td>
+                    </tr>
+                    <tr>
+                        <th>Uploaded By:</th>
+                        <td>{{ dataset.uploaded_by.email }}</td>
+                    </tr>
+                    <tr>
+                        <th>Upload Date:</th>
+                        <td>{{ dataset.uploaded_at|date:"F d, Y H:i:s" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Total Rows:</th>
+                        <td>{{ dataset.total_rows }}</td>
+                    </tr>
+                    <tr>
+                        <th>Valid Rows:</th>
+                        <td><span class="badge bg-success">{{ dataset.valid_rows }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>Invalid Rows:</th>
+                        <td><span class="badge bg-danger">{{ dataset.invalid_rows }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>Status:</th>
+                        <td>
+                            <span class="badge bg-{% if dataset.status == 'completed' %}success{% elif dataset.status == 'failed' %}danger{% else %}warning{% endif %}">
+                                {{ dataset.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        {% if column_mapping %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Column Mapping</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Mapped Column</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for field, column in column_mapping.items %}
+                        <tr>
+                            <td><strong>{{ field|title }}</strong></td>
+                            <td>{{ column }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Upload Logs</h5>
+            </div>
+            <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                {% if logs %}
+                <div class="list-group list-group-flush">
+                    {% for log in logs %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <small class="text-{% if log.log_type == 'error' %}danger{% elif log.log_type == 'warning' %}warning{% else %}info{% endif %}">
+                                <i class="bi bi-{% if log.log_type == 'error' %}exclamation-triangle{% elif log.log_type == 'warning' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                                {{ log.get_log_type_display }}
+                            </small>
+                            <small class="text-muted">{{ log.created_at|date:"H:i:s" }}</small>
+                        </div>
+                        <p class="mb-1 mt-1"><small>{{ log.message }}</small></p>
+                        {% if log.row_number %}
+                        <small class="text-muted">Row: {{ log.row_number }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">No logs available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
